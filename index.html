@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taxonomy MasterMind — Cleaning (Existing Vendors)</title>
+<style>
+  :root{
+    --bg:#f6f8fb; --panel:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --brand:#0f172a; --ok:#059669; --warn:#f59e0b; --bad:#dc2626; --chip:#f1f5f9;
+    --shadow:0 10px 30px rgba(2,8,23,.08); --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial}
+  header{position:sticky;top:0;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:30}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:34px;height:34px;border-radius:10px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700}
+  .wrap{max-width:1200px;margin:0 auto;padding:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .pane{padding:16px}
+  .muted{color:var(--muted)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:var(--chip);border:1px solid var(--line);padding:4px 10px;border-radius:999px;font-size:12px;color:var(--muted)}
+  .chip.ok{background:#ecfdf5;border-color:#bbf7d0;color:#065f46}
+  .chip.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+  .chip.bad{background:#fff1f2;border-color:#fecaca;color:#991b1b}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tab{border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;cursor:pointer}
+  .tab.active{background:var(--brand);border-color:var(--brand);color:#fff}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:10px 0}
+  .btn{padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  .btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .btn.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .btn.warn{background:var(--warn);color:#fff;border-color:var(--warn)}
+  .btn.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  table{width:100%;border-collapse:separate;border-spacing:0}
+  th,td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{position:sticky;top:60px;background:#fff;z-index:2}
+  tr:hover td{background:#fcfcfe}
+  .conf{height:8px;border-radius:6px;background:#e5e7eb;overflow:hidden;min-width:120px}
+  .conf > b{display:block;height:100%;background:var(--ok)}
+  .status{font-weight:700}
+  .status.Suggested{color:#334155}
+  .status.Accepted{color:#065f46}
+  .status.Edited{color:#0e7490}
+  .status.Dismissed{color:#991b1b}
+  .status["MDM Submitted"]{color:#6b21a8}
+  details{background:#fbfcff;border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:8px}
+  summary{cursor:pointer}
+  .why{display:flex;gap:18px;flex-wrap:wrap}
+  .why .col{flex:1 1 260px}
+  .kv{display:grid;grid-template-columns:120px 1fr;gap:6px 10px}
+  .right{display:flex;gap:8px}
+  .num{white-space:nowrap}
+  .toast{position:fixed;top:76px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:var(--shadow);z-index:50}
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.5);z-index:60}
+  .dialog{width:min(980px,92vw);background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+  .dialog header{position:unset;border-bottom:1px solid var(--line);background:#fff}
+  .dialog main{padding:14px 18px;max-height:70vh;overflow:auto}
+  .tile{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .small{font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <div class="brand">
+      <div class="logo">TM</div>
+      <div><strong>Taxonomy MasterMind</strong> · Cleaning (Existing Vendors)</div>
+    </div>
+    <div class="chips">
+      <span class="chip">Environment: Demo</span>
+      <span class="chip">Scope: Indirects</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="card pane">
+    <div class="toolbar">
+      <div class="tabs" id="tabs">
+        <div class="tab active" data-tab="auto">Auto‑Fix</div>
+        <div class="tab" data-tab="review">Review</div>
+        <div class="tab" data-tab="investigate">Investigate</div>
+        <div class="tab" data-tab="all">All</div>
+      </div>
+      <div class="right">
+        <button class="btn" id="btnExport">Export CSV</button>
+        <button class="btn ok" id="btnAcceptSel" disabled>Accept selected (0)</button>
+        <button class="btn primary" id="btnSubmit" disabled>Create Master Data Requests</button>
+      </div>
+    </div>
+
+    <table id="table">
+      <thead>
+        <tr>
+          <th style="width:28px"><input type="checkbox" id="checkAll"></th>
+          <th>Vendor</th>
+          <th>Current taxonomy</th>
+          <th>AI suggestion</th>
+          <th>Confidence</th>
+          <th>Why (top keywords)</th>
+          <th>Country</th>
+          <th>Spend (12m)</th>
+          <th>Owner</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="toast" class="toast" style="display:none"></div>
+
+<!-- Modal -->
+<div class="modal" id="modal">
+  <div class="dialog">
+    <header><div class="row"><strong>MDM Preview — Requests to submit</strong><div class="chips"><span class="chip" id="selCount">0 items</span></div></div></header>
+    <main id="modalBody"></main>
+    <div class="row" style="border-top:1px solid var(--line)">
+      <div class="chips small"><span class="chip">Route: SAP MDG / HIX (simulated)</span><span class="chip">Attachments: CSV Evidence</span></div>
+      <div class="right">
+        <button class="btn" id="btnClose">Cancel</button>
+        <button class="btn primary" id="btnSend">Send to MDM</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- Demo data ----------
+const controlledCats = new Set(['Marketing > Performance Media','Marketing > Creative Services','Marketing > Event Services','HR > Recruitment','IT > Software & Subscriptions','Facilities > Cleaning/Security']);
+
+const rows = [
+ {id:'V001', vendor:'Digital Velocity Ltd', country:'UK', spend:60000, owner:'UK Marketing', 
+  current:'Marketing > Event Services', suggested:'Marketing > Performance Media', conf:0.92,
+  keywords:['ppc','google ads','media buying'], peers:[['MediaSprint EU',0.81],['BrightCreative Ltd',0.44]],
+  po:['PO-183774: "Meta campaigns retainer – UK"','PO-184101: "Google Ads optimisation"','PO-184602: "Programmatic burst Q2"'],
+  flags:['Controlled category','Conflicts with PSL'], psl:true, duplicate:0.12, impact:{move:0.6, contracts:1, pslDelta:+1},
+  status:'Suggested'
+ },
+ {id:'V002', vendor:'EcoClean SAS', country:'FR', spend:120000, owner:'FR Facilities', 
+  current:'Facilities > Waste Services', suggested:'Facilities > Cleaning/Security', conf:0.88,
+  keywords:['cleaning','night shift','security'], peers:[['EcoClean SAS',1.0],['CityGuard FR',0.62]],
+  po:['PO-99012: "Janitorial service – HQ"','PO-99077: "Security guards – weekend"'],
+  flags:['High impact (>£100k)'], psl:true, duplicate:0.10, impact:{move:0.9, contracts:2, pslDelta:0},
+  status:'Suggested'
+ },
+ {id:'V003', vendor:'InsightHub GmbH', country:'DE', spend:35000, owner:'DE Marketing', 
+  current:'Marketing > Creative Services', suggested:'Marketing > Market Research', conf:0.95,
+  keywords:['panel','survey','concept test'], peers:[['Resonance Research',0.77],['BrightCreative Ltd',0.22]],
+  po:['PO-30044: "Qual panel access"','PO-30110: "Brand tracker wave 3"'],
+  flags:['Auto‑Fix candidate'], psl:false, duplicate:0.18, impact:{move:0.7, contracts:0, pslDelta:0},
+  status:'Suggested'
+ },
+ {id:'V004', vendor:'TalentHive Ltd', country:'UK', spend:80000, owner:'UK HR', 
+  current:'HR > Misc Services', suggested:'HR > Recruitment', conf:0.91,
+  keywords:['recruitment','headhunt','contingent'], peers:[['PeopleFirst',0.69],['TalentHive Ltd',1.0]],
+  po:['PO-55001: "Finance controller search"','PO-55120: "Sales recruiter retainer"'],
+  flags:['Controlled category','Auto‑Fix candidate'], psl:true, duplicate:0.25, impact:{move:0.9, contracts:1, pslDelta:+1},
+  status:'Suggested'
+ },
+ {id:'V005', vendor:'CloudCore Solutions', country:'NL', spend:150000, owner:'NL IT', 
+  current:'IT > Hardware', suggested:'IT > Software & Subscriptions', conf:0.84,
+  keywords:['saas','license','cloud'], peers:[['CloudCore Solutions',1.0],['Netify BV',0.55]],
+  po:['PO-88111: "SaaS enterprise agreement"','PO-88156: "Subscription renewals"'],
+  flags:['Controlled category','High impact (>£100k)'], psl:true, duplicate:0.14, impact:{move:0.8, contracts:2, pslDelta:+1},
+  status:'Suggested'
+ },
+ {id:'V006', vendor:'BrightCreative Ltd', country:'UK', spend:42000, owner:'UK Marketing', 
+  current:'Marketing > Creative Services', suggested:'Marketing > Performance Media', conf:0.58,
+  keywords:['design','content','video','media brief'], peers:[['MediaSprint EU',0.43],['BrightCreative Ltd',1.0]],
+  po:['PO-44120: "Always-on assets"','PO-44188: "Video edits for campaign"'],
+  flags:['Low confidence'], psl:true, duplicate:0.30, impact:{move:0.2, contracts:0, pslDelta:0},
+  status:'Suggested'
+ }
+];
+
+// ---------- Buckets ----------
+function bucket(r){
+  if(r.conf>=0.90 && !(r.flags.includes('Conflicts with PSL')) ) return 'auto';
+  if(r.conf<0.60 || r.flags.includes('Low confidence')) return 'investigate';
+  return 'review';
+}
+
+// ---------- Render ----------
+const tbody = document.getElementById('tbody');
+const tabs = document.getElementById('tabs');
+const checkAll = document.getElementById('checkAll');
+const btnAcceptSel = document.getElementById('btnAcceptSel');
+const btnSubmit = document.getElementById('btnSubmit');
+const toastEl = document.getElementById('toast');
+
+let activeTab = 'auto';
+let selected = new Set();
+let accepted = new Set();
+
+function moneyGBP(v){ return new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:0}).format(v); }
+
+function confBarHTML(v){
+  const p = Math.round(v*100);
+  return `<div class="conf" title="${p}%"><b style="width:${p}%"></b></div><div class="small muted">${p}%</div>`;
+}
+
+function rowHTML(r){
+  const kw = r.keywords.slice(0,4).map(k=>`<span class="chip">${k}</span>`).join(' ');
+  const checked = selected.has(r.id) ? 'checked' : '';
+  const disabledAccept = (r.status!=='Suggested' && r.status!=='Edited') ? 'disabled' : '';
+  return `<tr data-id="${r.id}">
+    <td><input type="checkbox" class="rowcheck" ${checked}></td>
+    <td><strong>${r.vendor}</strong><br><span class="muted small">${r.id}</span></td>
+    <td>${r.current}</td>
+    <td><div><strong>${r.suggested}</strong></div>${r.flags.includes('Conflicts with PSL') ? '<span class="chip bad">Conflicts with PSL</span>':''}</td>
+    <td>${confBarHTML(r.conf)}</td>
+    <td>${kw||'-'}</td>
+    <td>${r.country}</td>
+    <td class="num">${moneyGBP(r.spend)}</td>
+    <td>${r.owner}</td>
+    <td><span class="status ${r.status}">${r.status}</span></td>
+    <td>
+      <div class="chips">
+        <button class="btn ok act-accept" ${disabledAccept}>Accept</button>
+        <button class="btn act-edit">Edit</button>
+        <button class="btn act-dismiss">Dismiss</button>
+        <button class="btn act-assign">Assign</button>
+        <button class="btn act-open">Open in SAP</button>
+      </div>
+      ${expandHTML(r)}
+    </td>
+  </tr>`;
+}
+
+function expandHTML(r){
+  const peers = r.peers.map(p=>`<div>${p[0]} <span class="muted small">sim ${(p[1]*100).toFixed(0)}%</span></div>`).join('');
+  const pos = r.po.map(p=>`<li>${p}</li>`).join('');
+  const flags = r.flags.map(f=>`<span class="chip ${f.includes('High impact')?'warn': (f.includes('Low')?'bad':'')}">${f}</span>`).join(' ');
+  const impact = `<div class="kv">
+    <div>Spend moved</div><div>${Math.round(r.impact.move*100)}%</div>
+    <div>PSL delta</div><div>${r.impact.pslDelta>=0?'+':''}${r.impact.pslDelta}</div>
+    <div>Contracts touched</div><div>${r.impact.contracts}</div>
+  </div>`;
+  const taxoOptions = [
+    r.suggested,
+    'Marketing > Creative Services','Marketing > Performance Media','Marketing > Event Services',
+    'Marketing > Market Research','IT > Software & Subscriptions','HR > Recruitment','Facilities > Cleaning/Security'
+  ].filter((v,i,a)=>a.indexOf(v)===i).map(t=>`<option value="${t}" ${t===r.suggested?'selected':''}>${t}</option>`).join('');
+
+  return `<details>
+    <summary>Why & Evidence</summary>
+    <div class="why">
+      <div class="col">
+        <div class="muted small">Policy flags</div>
+        <div class="chips">${flags||'<span class="chip">None</span>'}</div>
+        <div style="height:8px"></div>
+        <div class="muted small">Impact simulation</div>
+        ${impact}
+      </div>
+      <div class="col">
+        <div class="muted small">Matched keywords</div>
+        <div class="chips">${r.keywords.map(k=>`<span class="chip">${k}</span>`).join(' ')}</div>
+        <div class="muted small" style="margin-top:8px">Nearest labeled vendors</div>
+        ${peers||'-'}
+      </div>
+      <div class="col">
+        <div class="muted small">Sample PO lines</div>
+        <ul>${pos}</ul>
+      </div>
+    </div>
+    <div style="margin-top:10px" class="flex">
+      <label class="small">Reason code
+        <select class="select reason">
+          <option>Misaligned with transaction history</option>
+          <option>Outdated taxonomy definition</option>
+          <option>Vendor primary activity changed</option>
+          <option>Data entry error</option>
+          <option>Other</option>
+        </select>
+      </label>
+      <label class="small">Justification
+        <input class="select justif" style="min-width:280px" value="${r.keywords.slice(0,3).join(', ')}; see PO evidence.">
+      </label>
+      <label class="small">Edit taxonomy
+        <select class="select editTaxo">${taxoOptions}</select>
+      </label>
+    </div>
+  </details>`;
+}
+
+function render(){
+  const list = rows.filter(r=> activeTab==='all' ? true : bucket(r)===activeTab );
+  tbody.innerHTML = list.map(r=>rowHTML(r)).join('');
+  refreshBulkState();
+}
+
+function toast(msg){ toastEl.textContent=msg; toastEl.style.display='block'; setTimeout(()=>toastEl.style.display='none',1600); }
+
+render();
+
+// ---------- Events ----------
+tabs.addEventListener('click', e=>{
+  const t = e.target.closest('.tab'); if(!t) return;
+  [...tabs.children].forEach(x=>x.classList.remove('active')); t.classList.add('active');
+  activeTab = t.dataset.tab; selected.clear(); render();
+});
+
+tbody.addEventListener('change', e=>{
+  if(e.target.classList.contains('rowcheck')){
+    const tr = e.target.closest('tr'); const id = tr.dataset.id;
+    if(e.target.checked) selected.add(id); else selected.delete(id);
+    refreshBulkState();
+  }
+  if(e.target.classList.contains('editTaxo')){
+    const tr = e.target.closest('tr'); const id = tr.dataset.id;
+    const r = rows.find(x=>x.id===id); r.suggested = e.target.value; r.status='Edited'; render();
+  }
+});
+
+function refreshBulkState(){
+  const count = [...selected].length;
+  btnAcceptSel.textContent = `Accept selected (${count})`;
+  btnAcceptSel.disabled = count===0;
+  const toSubmit = rows.filter(r=>r.status==='Accepted');
+  btnSubmit.disabled = toSubmit.length===0;
+  document.getElementById('checkAll').checked = count>0 && rows.filter(r=> activeTab==='all' ? true : bucket(r)===activeTab ).every(r=> selected.has(r.id));
+}
+
+checkAll.addEventListener('change', e=>{
+  const list = rows.filter(r=> activeTab==='all' ? true : bucket(r)===activeTab );
+  if(e.target.checked){ list.forEach(r=>selected.add(r.id)); } else { list.forEach(r=>selected.delete(r.id)); }
+  render();
+});
+
+tbody.addEventListener('click', e=>{
+  const tr = e.target.closest('tr'); if(!tr) return; const id = tr.dataset.id; const r = rows.find(x=>x.id===id);
+  if(e.target.classList.contains('act-accept')){
+    r.status='Accepted'; accepted.add(id); render(); toast(`Accepted: ${r.vendor}`);
+  }
+  if(e.target.classList.contains('act-dismiss')){
+    r.status='Dismissed'; accepted.delete(id); render(); toast(`Dismissed: ${r.vendor}`);
+  }
+  if(e.target.classList.contains('act-edit')){
+    const det = tr.querySelector('details'); det.open = true; toast('Edit values in the expand panel');
+  }
+  if(e.target.classList.contains('act-assign')){
+    const p = prompt('Assign to (email or name):','Category Owner');
+    if(p){ r.owner = p; render(); toast(`Assigned to ${p}`); }
+  }
+  if(e.target.classList.contains('act-open')){
+    alert('Simulated: open vendor in SAP/Coupa');
+  }
+});
+
+btnAcceptSel.addEventListener('click', ()=>{
+  [...selected].forEach(id=>{
+    const r = rows.find(x=>x.id===id);
+    if(r.status==='Suggested' || r.status==='Edited'){ r.status='Accepted'; accepted.add(id); }
+  });
+  render(); toast('Accepted selected');
+});
+
+// ---------- CSV export ----------
+function toCSV(arr){
+  const cols = ['id','vendor','country','spend','owner','current','suggested','conf','status'];
+  const head = cols.join(',');
+  const lines = arr.map(r=> cols.map(c=> JSON.stringify(r[c]??'') ).join(',') );
+  return [head,...lines].join('\n');
+}
+document.getElementById('btnExport').addEventListener('click', ()=>{
+  const data = toCSV(rows);
+  const blob = new Blob([data],{type:'text/csv'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download='taxonomy-cleaning.csv'; a.click();
+});
+
+// ---------- MDM modal ----------
+const modal = document.getElementById('modal');
+const modalBody = document.getElementById('modalBody');
+document.getElementById('btnSubmit').addEventListener('click', ()=>{
+  const list = rows.filter(r=>r.status==='Accepted');
+  modalBody.innerHTML = list.map(r=>{
+    return `<div class="tile" data-id="${r.id}" style="margin:10px 0">
+      <div>
+        <div><strong>${r.vendor}</strong> — ${r.country}</div>
+        <div class="small muted">Current → Proposed</div>
+        <div>${r.current} &nbsp;→&nbsp; <strong>${r.suggested}</strong></div>
+        <div class="chips small"><span class="chip">Confidence ${(r.conf*100).toFixed(0)}%</span>${r.flags.map(f=>`<span class="chip">${f}</span>`).join(' ')}</div>
+      </div>
+      <div>
+        <label class="small">Reason code
+          <select class="select reason">
+            <option>Misaligned with transaction history</option>
+            <option>Outdated taxonomy definition</option>
+            <option>Vendor primary activity changed</option>
+            <option>Data entry error</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label class="small">Justification
+          <input class="select justif" style="min-width:260px" value="${r.keywords.slice(0,3).join(', ')}; matches peers; see PO evidence.">
+        </label>
+      </div>
+    </div>`;
+  }).join('') || '<div class="muted">No accepted items.</div>';
+  document.getElementById('selCount').textContent = list.length+' items';
+  modal.style.display='flex';
+});
+
+document.getElementById('btnClose').addEventListener('click', ()=> modal.style.display='none');
+
+document.getElementById('btnSend').addEventListener('click', ()=>{
+  const tiles = [...modalBody.querySelectorAll('.tile')];
+  const payloads = tiles.map(t=>{
+    const id = t.dataset.id; const r = rows.find(x=>x.id===id);
+    const reason = t.querySelector('.reason').value;
+    const justif = t.querySelector('.justif').value;
+    return {
+      vendor_id:r.id, country:r.country,
+      current_taxonomy:r.current, proposed_taxonomy:r.suggested,
+      confidence:r.conf, evidence:{keywords:r.keywords, sample_pos:r.po.slice(0,3)},
+      policy_flags:r.flags, reason_code:reason, justification:justif, requested_by:'RequesterID', assignee:r.owner
+    };
+  });
+  console.log('Submitting to MDM...', payloads);
+  rows.forEach(r=>{ if(accepted.has(r.id)) r.status='MDM Submitted'; });
+  modal.style.display='none'; render();
+  toast('MDM requests submitted (simulated)');
+});
+</script>
+</body>
+</html>
